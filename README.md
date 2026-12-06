@@ -1,572 +1,145 @@
-## SENSY-ONE AirDot
+<a href="https://sensy-one.com/products/airdot-white"><picture><source media="(prefers-color-scheme: dark)" srcset=".github/logo-dark.svg"><img alt="Sensy-One" src=".github/logo-light.svg" height="40"></picture></a>
 
-The smart indoor air-quality display that works standalone, offline, or connected to Homey Pro, Home Assistant or MQTT.
+# AirDot
 
-![AirDot banner](banner.webp)
+[![Firmware](https://img.shields.io/github/v/release/sensy-one/AirDot?style=for-the-badge&label=firmware&color=2EA44F)](https://github.com/sensy-one/AirDot/releases/latest) [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-ESPHome%20%7C%20MQTT-18BCF2?style=for-the-badge&logo=homeassistant&logoColor=white)](#get-started) [![Homey Pro](https://img.shields.io/badge/Homey%20Pro-app-7B61FF?style=for-the-badge)](https://homey.app/a/com.sensy-one/) [![Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FTB78Wprn66%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge)](https://discord.com/invite/TB78Wprn66)
 
-AirDot combines real-time air-quality sensing, a sharp 480 x 480 color display, local setup, standalone operation, optional Homey Pro, Home Assistant and MQTT integration, time, weather, Flight Radar, Rain Radar, alerts, and on-device history pages in one compact ESPHome-powered device.
+## Welcome
 
-It is designed for users who want more than raw sensor values. AirDot shows the current room status, highlights the measurements that need attention, and gives clear actions such as monitoring, ventilating, limiting exposure, or acting immediately when air quality becomes critical.
+<p align="center"><img src="https://sensy-one.com/cdn/shop/files/airdot-white-home-overview.png?width=600" alt="AirDot" width="220"></p>
 
-## Standout Specs
+AirDot shows the air in your room on a round colour display: one clear status, what to do about it, and a history page for every measurement. It works on its own without Wi-Fi, or connects locally to Home Assistant and Homey Pro, or to your own MQTT broker, with no cloud account. It comes in black and white, and both run the same firmware.
 
-**Standalone first**
+This repository holds the firmware and the setup guide. For specifications, see the product page for the [AirDot (Black)](https://sensy-one.com/products/airdot) or the [AirDot (White)](https://sensy-one.com/products/airdot-white).
 
-AirDot works as a local air-quality display even without Wi-Fi. Sensor readings, status guidance, display pages, alerts, and history views are available directly on the device.
+## Get started
 
-**Complete indoor air-quality monitoring**
+### What you need
 
-AirDot uses a Sensirion SEN66 air-quality sensor to measure:
+- AirDot and the included USB-C cable.
+- A 5 V USB-C power supply.
+- A 2.4 GHz Wi-Fi network, if you want to connect AirDot. 5 GHz networks are not supported. AirDot also works without Wi-Fi.
+- A phone, tablet or computer with a web browser.
+- One or more of these:
+  - Home Assistant with the ESPHome integration.
+  - Homey Pro with the [SENSY-ONE app](https://homey.app/a/com.sensy-one/).
+  - An MQTT broker.
+- AirDot and your Home Assistant or Homey Pro on the same local network.
 
-- PM1
-- PM2.5
-- PM4
-- PM10
-- CO2
-- VOC Index
-- NOx Index
-- Temperature
-- Relative humidity
+### 1. Power on
 
-**Pressure compensation**
+1. Connect AirDot to the 5 V USB-C power supply with the included cable.
+2. Wait until the display shows **Choose language**.
+3. Short-press the action button to move to the next language.
+4. Hold the action button to confirm your choice.
+5. The display shows **Set up AirDot** with the name of its setup network. Leave the button alone now: holding it on this screen selects **Later** and closes the setup network. If it happens, hold the button again to reopen setup.
 
-AirDot includes a SPA06 barometric pressure sensor. The firmware uses this reading for SEN66 ambient pressure compensation and also publishes pressure as a measurement.
+### 2. Connect to your network
 
-**480 x 480 color display**
+1. On your phone, tablet or computer, open the Wi-Fi settings and join the network shown on the display. It is called `airdot-` followed by six characters from its MAC address, for example `airdot-a1b2c3`. It has no password.
+2. Open `http://192.168.4.1` in your browser. The **Set up AirDot** page opens.
+3. Under **Connection**, select your 2.4 GHz network from **Wi-Fi network** and enter the **Wi-Fi password**. If you do not want to use Wi-Fi, select **Continue without Wi-Fi** instead.
+4. Under **Integrations**, turn on what you want to use. [Step 3](#3-add-to-home-assistant), [step 4](#4-add-to-homey-pro) and **Optional: Connect to MQTT** under [Optional steps](#optional-steps) explain each option. You can also come back to this later.
+5. Check the other sections, such as **Time**, **Location** and **Alerts**. You can leave them at their defaults.
+6. Select **Save** from a device that uses your local time zone. AirDot takes its time zone, including daylight saving time, from the browser you save with.
+7. AirDot shows **Connecting** while it tests your Wi-Fi details, for up to 60 seconds. When it works, the display shows **AirDot is set up** and then opens the overview. If the connection fails, AirDot goes back to the setup screen so you can correct the network or password.
 
-The round display shows a live air-quality summary, local time, outdoor weather, Flight Radar, Rain Radar, and dedicated history pages for each sensor value. It supports dark mode, manual and automatic brightness, automatic page switching, and a night mode schedule that can dim or turn off the display.
+To change settings later, hold the action button for about 1 second. When AirDot is on your Wi-Fi, the display shows **Open AirDot setup in your browser:** with a local address, for example `http://192.168.1.42`. Open that address on a phone, tablet or computer on your network. Without Wi-Fi, AirDot starts the `airdot-` setup network again and you use `http://192.168.4.1`. After first-time setup, the setup page closes on its own after 10 minutes without activity.
 
-**On-device guidance and history**
+### 3. Add to Home Assistant
 
-AirDot classifies the current room condition into clear status levels and gives practical guidance. Each sensor value has its own history page, so you can see how readings changed over time.
+Do not combine this step with MQTT discovery (**Optional: Connect to MQTT** under [Optional steps](#optional-steps)), or AirDot shows up twice.
 
-**Critical value focus**
+1. Open AirDot setup: hold the action button for about 1 second and open the address shown on the display. Turn on **Home Assistant & Homey Pro** under **Integrations** and select **Save**. This option is off by default, and Home Assistant cannot find AirDot until you turn it on.
+2. In Home Assistant, go to **Settings > Devices & services**.
+3. Under **Discovered**, find AirDot as an ESPHome device and select **Add**.
+4. Confirm. Home Assistant does not ask for an encryption key, because the firmware does not use one.
+5. AirDot shows up as a device with its measurements, display controls and a **Firmware Update** entity. Setup is complete.
 
-When a measurement reaches a critical level, AirDot can automatically switch to the history page for the sensor with the highest risk. This helps you see what changed and decide what to do next.
+If AirDot is not discovered, select **Add integration**, choose **ESPHome** and enter the IP address that AirDot shows when you open setup.
 
-**Air-quality profiles and custom thresholds**
+Your automations can also send messages and camera snapshots to the display through the ESPHome actions `show_display_alert` and `show_snapshot_alert`.
 
-The selected guideline can be changed in setup. Available profiles include Global WHO/EEA Strict, Europe EEA, North America US EPA 2024, UK DAQI 5, India NAQI 5, China CN AQI 5, and Australia NSW 1H. Custom thresholds can also be enabled to define separate Good, Moderate, Poor, and Unhealthy upper limits for every air-quality measurement.
+### 4. Add to Homey Pro
 
-**Time and weather**
+1. Install the [SENSY-ONE app](https://homey.app/a/com.sensy-one/) on your Homey Pro.
+2. Make sure AirDot and Homey Pro are on the same local network.
+3. Open AirDot setup: hold the action button for about 1 second and open the address shown on the display. Turn on **Home Assistant & Homey Pro** under **Integrations** and select **Save**. You do not need Home Assistant for this.
+4. In the Homey app, go to **Devices**, select **+** and choose **SENSY-ONE**, then **AirDot**.
+5. Select your sensor in the list and finish pairing.
+6. The measurements appear in Homey. Setup is complete.
 
-AirDot can show local time and outdoor weather on a dedicated display page. Weather can use automatic location or the shared exact latitude/longitude location configured in setup.
+You can now use them in Flows and Insights. Flows can also show messages and camera snapshots on AirDot.
 
-**Flight Radar**
+### Optional steps
 
-AirDot can show nearby aircraft on a minimal radar-style page when Wi-Fi and location are configured. Live aircraft data is provided by [adsb.fi](https://adsb.fi/). Standard aircraft follow the selected display theme, while military or priority traffic is highlighted in orange.
+<details>
+<summary>Optional: Connect to MQTT</summary>
 
-**Audio and display alerts**
+Only if you use your own MQTT broker.
 
-The built-in buzzer can play warning tones when air quality becomes critical. Homey Pro and Home Assistant can also send custom display alerts and camera snapshots to AirDot, with optional sound and configurable duration. Text alerts support a configurable text color.
+If you already added AirDot in Home Assistant in [step 3](#3-add-to-home-assistant), do not also use MQTT discovery, or AirDot shows up twice.
 
-**Homey Pro integration**
+MQTT works on its own and does not need the **Home Assistant & Homey Pro** option.
 
-Use the SENSY-ONE app to view measurements, automate your home with Flows, and show messages or camera snapshots on AirDot. [Setup instructions](#homey-pro-integration).
+1. Open AirDot setup: hold the action button for about 1 second and open the address shown on the display. Turn on **MQTT** under **Integrations**.
+2. Enter the **Server**: the IP address or host name of your broker.
+3. Enter the **Port**. The default is `1883`.
+4. Enter a **Username** and **Password** if your broker needs them.
+5. If you want, enter a **Topic prefix**. If you leave it at the default `airdot`, AirDot uses its device name, for example `airdot-a1b2c3`, so several AirDots can share a broker without changes. If you type your own prefix, give each AirDot a different one.
+6. Select **Save**.
 
-**Home Assistant integration**
+AirDot publishes on the standard ESPHome topics, `<prefix>/<component>/<name>/state`, for example `airdot-a1b2c3/sensor/co2/state`, and listens for commands on `.../command`. The prefix is the device name unless you set your own. Home Assistant MQTT discovery is on, so Home Assistant with the MQTT integration picks AirDot up automatically.
 
-AirDot can expose its measurements through ESPHome's native Home Assistant API and can be automatically discovered when **Homey Pro & Home Assistant** is enabled in setup. Home Assistant can also control display power, display brightness, and the buzzer, and can send display alerts to the device.
+</details>
 
-**MQTT integration**
+## Firmware updates
 
-MQTT is available for users who prefer an MQTT-based setup. Broker, credentials, topic prefix, discovery, control entities, and publishing interval can be configured from the setup page.
+> [!WARNING]
+> Keep the AirDot powered until it has restarted on the new firmware.
 
-**Local setup portal**
+New firmware is published on the [Releases page](https://github.com/sensy-one/AirDot/releases).
 
-AirDot has its own setup flow. On first boot, the device asks you to select a language, then opens a local setup page for Wi-Fi, location, Home Assistant, MQTT, display preferences, time, weather, Flight Radar, calibration, alerts, and firmware updates.
+### Update in Home Assistant
 
-**Sensor calibration**
+AirDot checks GitHub for a new release every 6 hours, so it needs internet access.
 
-Temperature offset and forced CO2 baseline calibration can be configured from setup. This helps align readings with a trusted reference or recalibrate CO2 when the device is placed in fresh outdoor air.
+1. When an update is available, Home Assistant shows it under **Settings > Updates** and on the device page as **Firmware Update**.
+2. Select the update and then **Install**. Nothing is installed until you do.
+3. Wait until AirDot restarts. **Firmware Update** on the device page now shows the new version. The screen turns off during the update.
 
-**Firmware updates**
+### Other ways to update
 
-Firmware updates can be installed from the local setup page using OTA update files from the release page. Factory firmware can also be reinstalled through ESPHome Web if needed.
+<details>
+<summary>Optional: Update by hand from the setup page</summary>
 
-**Powered by ESP32-S3**
+1. Read the release notes and download the file ending in `.firmware.ota.bin` from the [latest release](https://github.com/sensy-one/AirDot/releases/latest).
+2. Open AirDot setup: hold the action button for about 1 second and open the address shown on the display. Without Wi-Fi, join the `airdot-` network and open `http://192.168.4.1` in your browser.
+3. Under **Firmware update**, select **Choose firmware file** and choose the `.firmware.ota.bin` file.
+4. Select **Update firmware**.
+5. Wait until the page shows **Update successful** and AirDot restarts.
 
-AirDot runs on an ESP32-S3 platform with 16 MB flash and octal PSRAM, using the ESP-IDF framework for reliable networking, display rendering, OTA updates, and local runtime features.
+</details>
 
-## From Power On to Setup
+<details>
+<summary>Optional: Recover or update over USB</summary>
 
-Power AirDot with a suitable 5V power supply.
+Use this if AirDot no longer starts or cannot be reached over Wi-Fi.
 
-On first boot, AirDot opens its onboarding screen and asks you to choose a language on the display.
+1. Download the file ending in `.firmware.factory.bin` from the [latest release](https://github.com/sensy-one/AirDot/releases/latest).
+2. Connect AirDot to your computer with a USB-C data cable. Some cables only charge.
+3. Open [ESPHome Web](https://web.esphome.io/) in Chrome or Edge, select **Connect** and choose the serial port of AirDot.
+4. Select **Install**, choose the `.firmware.factory.bin` file and wait until it finishes.
+5. Disconnect the USB-C data cable and connect AirDot to its 5 V USB-C power supply again. If AirDot starts at **Choose language**, follow [Get started](#get-started) again from step 1.
 
-To configure AirDot for the first time:
+You do not need an ESPHome setup for this. ESPHome Web is only used to write the file.
 
-1. Use short presses on the action button to select your language.
-2. Long-press the action button to confirm the language.
-3. AirDot shows the setup connection instructions.
-4. Open Wi-Fi on your phone, tablet, or computer.
-5. Connect to the AirDot setup network shown on the display, usually `airdot-xxxxxx`.
-6. Open a browser and go to `http://192.168.4.1`.
-7. Choose a 2.4 GHz Wi-Fi network, or continue without Wi-Fi.
-8. Configure location, Home Assistant, MQTT, time, weather, Flight Radar, display, alerts, and calibration settings.
-9. Save the settings and wait while AirDot applies them.
+</details>
 
-AirDot validates Wi-Fi after saving. If the connection fails, it returns to setup so you can correct the network or password.
+---
 
-> Tip: ESP32 devices use 2.4 GHz Wi-Fi. 5 GHz networks are not supported.
+Questions or ideas? Join the community on Discord or open an [issue](../../issues).
 
-## Opening Setup Later
+[![Join our Discord](https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fdiscord.com%2Fapi%2Fv9%2Finvites%2FTB78Wprn66%3Fwith_counts%3Dtrue&query=%24.approximate_member_count&suffix=%20members&label=Join%20our%20Discord&logo=discord&logoColor=white&color=5865F2&style=for-the-badge)](https://discord.com/invite/TB78Wprn66)
 
-You can reopen setup at any time with the physical action button.
-
-1. Wake the display if needed.
-2. Long-press the action button for about 0.8 seconds.
-3. Follow the instructions shown on the AirDot display.
-
-If AirDot is already connected to Wi-Fi, setup opens on your local network. The display shows the local browser address, for example `http://192.168.1.42`. Open that address from a phone, tablet, or computer on the same network.
-
-If AirDot is not connected to Wi-Fi, it starts its setup access point instead. Connect to the AirDot Wi-Fi network shown on the display, then open `http://192.168.4.1`.
-
-Long-pressing again while the setup screen is open closes setup and returns to the normal display pages.
-
-## Using AirDot Without Wi-Fi
-
-AirDot can run without Wi-Fi for local display use. Indoor sensor readings and display pages continue to work.
-
-Without Wi-Fi, these features are unavailable:
-
-- Homey Pro integration
-- Home Assistant integration
-- MQTT integration
-- Automatic time sync
-- Weather updates
-- Flight Radar
-
-You can reopen setup later and add Wi-Fi when needed.
-
-## Homey Pro Integration
-
-Install the [SENSY-ONE APP](https://homey.app/nl-nl/app/com.sensy-one/) on Homey Pro (version **1.1.0 or newer**).
-
-1. Connect AirDot and Homey Pro to the same local network.
-2. Enable **Homey Pro & Home Assistant** in AirDot setup. No Home Assistant server is needed.
-3. Add **SENSY-ONE → AirDot** in Homey and select your device.
-
-View sensor measurements in Homey and Insights, and use them in Flows. Display actions let you show a message, show an image or close an alert, with configurable duration and optional sound.
-
-For camera snapshots, pass your camera app's image tag to **AirDot → Show an image**. No manual saving or URL is needed.
-
-## Home Assistant Integration
-
-When **Homey Pro & Home Assistant** is enabled, AirDot is discoverable through ESPHome after it joins your Wi-Fi network.
-
-AirDot publishes these entities to Home Assistant:
-
-- Light, in lx
-- Pressure, in hPa
-- PM1, in ug/m3
-- PM2.5, in ug/m3
-- PM4, in ug/m3
-- PM10, in ug/m3
-- Temperature, in deg C
-- Humidity, in %
-- VOC Index
-- NOx Index
-- CO2, in ppm
-- Air Quality, the overall status shown on the home screen in the selected AirDot language
-- Action Button
-- Display Brightness, as a number from 0 to 100%
-- Display Power, as an on/off switch
-- Buzzer, as an on/off switch
-- Display Page, as a dropdown for selecting the page shown on AirDot
-- Firmware Update, for installing available firmware updates
-
-Display Page, Display Brightness, Display Power, and Buzzer appear under **Controls** in Home Assistant. The same controls are available through MQTT discovery.
-
-The default publication interval is 10 seconds. In setup, this can be changed to 5, 10, or 30 seconds.
-
-Display Brightness uses a number field. When automatic brightness is enabled, AirDot keeps the display brightness controlled by the ambient light sensor and publishes the current effective value back to Home Assistant. When automatic brightness is disabled, the Home Assistant number acts as the manual display brightness setting.
-
-AirDot also exposes ESPHome API actions for display notifications:
-
-- `show_display_alert`
-- `show_snapshot_alert`
-- `clear_snapshot_alert`
-- `clear_display_alert`
-
-`show_display_alert` accepts:
-
-- `title`
-- `message`
-- `duration_seconds`
-- `sound_enabled`
-- `text_color`
-
-`show_snapshot_alert` accepts:
-
-- `image_url`
-- `duration_seconds`
-- `sound_enabled`
-
-`image_url` must point to a reachable `http://` or `https://` JPEG/JPG image. The JPEG download is limited to 8 MiB and source image area up to 1920x1920 pixels. Local Home Assistant URLs such as `http://homeassistant.local:8123/local/front-door.jpg` are supported when the device can reach that address. For Home Assistant cameras, save the snapshot in `/config/www`; Home Assistant serves that folder under `/local`.
-
-The exact Home Assistant action name depends on the device name generated by ESPHome. Look for the AirDot ESPHome actions in Home Assistant after the device is added.
-
-Example Home Assistant automation action:
-
-```yaml
-- action: camera.snapshot
-  target:
-    entity_id: camera.front_door
-  data:
-    filename: /config/www/front-door.jpg
-- action: esphome.airdot_show_snapshot_alert
-  data:
-    image_url: http://homeassistant.local:8123/local/front-door.jpg
-    duration_seconds: 30
-    sound_enabled: true
-```
-
-Display alert text supports a small set of monochrome Noto Emoji icons:
-
-✅⚠️🚨❌💡🌡🔒🚪⚡🔋💧🔥🏠⏰
-
-## MQTT Integration
-
-MQTT can be enabled from the setup page.
-
-You can configure:
-
-- Broker address
-- Port
-- Username
-- Password
-- Topic prefix
-- Publishing interval
-
-The default topic prefix is `airdot`. MQTT discovery is enabled in the firmware when MQTT is configured.
-
-MQTT discovery exposes the same main sensor and control entity names as the ESPHome API where supported. MQTT also exposes the Action Button state when MQTT discovery is enabled.
-
-## Display Pages
-
-Press the action button shortly to cycle through AirDot's pages.
-
-Available pages:
-
-- Air-quality summary
-- Time and weather
-- Flight Radar
-- Rain Radar
-- PM1 history
-- PM2.5 history
-- PM4 history
-- PM10 history
-- CO2 history
-- VOC Index history
-- NOx Index history
-- Temperature history
-- Humidity history
-- Pressure history
-- Light history
-
-The time and weather page appears when time is available and either time sync or weather is enabled. The Flight Radar page appears when Wi-Fi is configured and Flight Radar is enabled. Rain Radar appears when weather is enabled.
-
-You can also choose a page using **Display Page** in Home Assistant or through MQTT, including from automations. Automatic page switching continues if enabled. To keep the selected page on screen, turn off automatic page switching in setup.
-
-## Action Button
-
-The physical action button controls the local UI.
-
-- Short press: move to the next display page.
-- Double press: return to the overview screen.
-- Short press during a critical air-quality alert: snooze the alert, even when the display is asleep.
-- Long press, about 0.8 seconds: open setup or confirm the current onboarding action.
-- Press during night mode or when display power is off: wake the display temporarily.
-- Hold for about 10 seconds: factory reset AirDot. Keep holding through the countdown to complete the reset.
-
-If AirDot is showing a display alert from Homey Pro or Home Assistant, pressing the button dismisses the alert.
-
-The Action Button is also available in Home Assistant and MQTT.
-
-## Display Settings
-
-The setup page lets you configure:
-
-- Language: English, German, Dutch, French, Hungarian, Czech, Italian, or Romanian
-- Units: metric or imperial
-- Brightness: low, medium, or high
-- Dark mode
-- Location dot on both radars, enabled by default
-- Automatic brightness based on ambient light
-- Automatic page switching: all pages or a custom selected set
-- Page switching interval: 5, 10, or 30 seconds
-- Time format: 24-hour or 12-hour
-- Night mode schedule
-- Night mode display behavior: display off or dim display
-
-> Note: Lux measurement and automatic brightness are only available on AirDot White. On AirDot Black, the lux value will stay at 0 lx and automatic brightness is not available.
-
-The local brightness presets map to these user-facing brightness percentages:
-
-- Low: 25%
-- Medium: 50%
-- High: 75%
-
-Home Assistant can set brightness from 0 to 100%. A value of 0 turns the backlight off. A value of 1 is the minimum manual brightness, and higher values follow the display brightness curve up to full brightness.
-
-## Location
-
-AirDot can use a shared location for features that need an outdoor position.
-
-Location options:
-
-- Automatic location
-- Exact latitude and longitude
-
-Exact location can be enabled from setup when Wi-Fi is configured. When enabled, the same latitude and longitude can be used by Weather and Flight Radar.
-
-## Time and Weather
-
-AirDot can show local time and outdoor weather on the display.
-
-Time options:
-
-- Automatic network time
-- Manual date and time
-- 24-hour or 12-hour format
-
-Weather options:
-
-- Disabled
-- Automatic location
-- Exact location
-
-When weather is enabled, AirDot requests forecast data every 15 minutes after a valid location is available.
-
-## Flight Radar
-
-AirDot can show nearby aircraft on a dedicated radar page using live data from [adsb.fi](https://adsb.fi/). The radar requests an updated local snapshot every 5 seconds while its page is visible.
-
-Flight Radar options:
-
-- Disabled or enabled
-- Radar range
-- All aircraft or military-only traffic
-
-The radar uses the configured exact location when available. If exact location is not enabled, AirDot can use automatic location when Wi-Fi and internet access are available.
-
-The radar display is intentionally minimal: compass ticks, a north indicator, rotating aircraft markers, full callsigns, and connector lines. Standard aircraft use the display theme color, and military or priority aircraft are shown in orange.
-
-## Rain Radar
-
-Rain Radar shows precipitation and available forecast frames from [LibreWXR](https://librewxr.net/) over the same local map and range as Flight Radar. The time below the map follows the configured time zone and 12 or 24 hour format. The location dot can be switched off under Display settings.
-
-## Air-Quality Guidelines and Custom Thresholds
-
-AirDot normally assesses air quality using the guideline selected in setup. You can instead enable **Custom thresholds** and set your own limits for:
-
-- PM1
-- PM2.5
-- PM4
-- PM10
-- CO2
-- VOC
-- NOx
-
-Each measurement has an upper limit for Good, Moderate, Poor, and Unhealthy. A value above the Unhealthy upper limit is classified as Critical. The limits must increase from left to right.
-
-## Air-Quality Warm-Up
-
-After boot, AirDot allows the air-quality sensor to warm up before publishing validated air-quality measurements. The default warm-up period is 120 seconds.
-
-During warm-up, the display may show placeholders for some status values and Homey Pro or Home Assistant may not receive all air-quality measurements yet. This is normal.
-
-## Best Placement Practices
-
-For the best air-quality readings, place AirDot where room air can naturally reach the sensor.
-
-Recommended placement:
-
-- In the room where you want to monitor air quality.
-- On an open shelf, desk, or wall mount with free airflow.
-- Away from direct sunlight.
-- Away from heaters, radiators, lamps, and other heat sources.
-- Away from direct airflow from HVAC vents, fans, or open windows.
-- Humid rooms such as bathrooms are fine; place AirDot where it is not directly exposed to splashes or standing water.
-
-Avoid placing AirDot inside cabinets, behind curtains, close to cooking steam, or directly next to a purifier outlet. Those spots can create readings that do not represent the room.
-
-## Sensor Calibration
-
-### Temperature Offset
-
-AirDot lets you compensate the built-in SEN66 temperature reading from the setup page.
-
-Use this if the internal temperature reads consistently too high compared with a trusted reference thermometer.
-
-To adjust:
-
-1. Let AirDot run in its normal location for several minutes.
-2. Compare the AirDot temperature with a trusted thermometer nearby.
-3. Open setup.
-4. Adjust the SEN66 temperature offset.
-5. Save settings.
-
-### Humidity Offset
-
-If humidity consistently reads high, enter the difference in percentage points under Sensor Calibration and save. The default is 0; the saved correction is subtracted from humidity readings on the display and in integrations.
-
-### CO2 Baseline Calibration
-
-AirDot supports forced CO2 baseline calibration from the setup page.
-
-To calibrate:
-
-1. Place AirDot in fresh outdoor air for at least 3 minutes.
-2. Open setup.
-3. Enable forced CO2 baseline calibration.
-4. Keep the default reference value unless you have a reliable reason to change it.
-5. Save settings.
-
-Only perform CO2 calibration when the air is stable and genuinely fresh. Calibrating in occupied indoor air can make future CO2 readings inaccurate.
-
-## Alerts
-
-AirDot can warn you when measurements become critical.
-
-Available alert settings:
-
-- Sound alerts: play a warning tone when a measurement reaches a critical level.
-- Critical value focus: automatically switch to the chart for the highest-risk sensor.
-- Wake screen for alerts: turn on the display for Homey Pro or Home Assistant alerts and critical air-quality readings.
-
-Press the action button once to snooze air-quality alert sounds, critical value focus, and automatic screen wake. Set **Snooze duration** under **Alerts** in setup: the default is 15 minutes.
-
-## Firmware Updates
-
-AirDot supports firmware updates through Home Assistant and the setup page.
-
-### Update From Home Assistant
-
-Open your AirDot device in Home Assistant and select **Firmware Update** to install an available update. AirDot checks for updates every 6 hours. Updates are installed when you choose, or automatically if you set up a Home Assistant automation.
-
-### Update From AirDot Setup
-
-1. Download the latest OTA firmware from the [releases page](https://github.com/sensy-one/AirDot/releases).
-2. Open setup by long-pressing the action button.
-3. Open the local address shown on the AirDot display.
-4. If AirDot is not connected to Wi-Fi, connect to the AirDot setup network first and open `http://192.168.4.1`.
-5. Go to Firmware update.
-6. Select the OTA `.bin` firmware file.
-7. Click Update firmware.
-8. Wait for AirDot to finish and reboot.
-
-Do not remove power during a firmware update.
-
-## Factory Firmware
-
-If AirDot is not behaving as expected, reinstalling factory firmware can help.
-
-To reinstall factory firmware:
-
-1. Download the latest AirDot factory firmware from the [releases page](https://github.com/sensy-one/AirDot/releases).
-2. Connect AirDot to your computer using a USB data cable.
-3. Open the ESPHome web flasher at `https://web.esphome.io/`.
-4. Click Connect and select the correct serial port.
-5. Choose Install.
-6. Select the factory firmware file.
-7. Wait for flashing to complete, then reboot AirDot.
-
-If the device does not appear as a serial port, try another USB cable. Some USB cables provide power only and do not carry data.
-
-## Factory Reset
-
-Factory reset clears saved settings and returns AirDot to first-run setup.
-
-To factory reset:
-
-1. Press and hold the action button.
-2. Keep holding after the setup long-press appears.
-3. Continue holding through the factory reset countdown.
-4. Release only after the reset starts.
-
-After reset, AirDot starts the setup access point again.
-
-## Troubleshooting
-
-**AirDot does not appear in Homey Pro**
-
-Check app version 1.1.0 or newer, enable **Homey Pro & Home Assistant**, and make sure both devices share a local network that allows mDNS discovery.
-
-**AirDot does not appear in Home Assistant**
-
-- Make sure **Homey Pro & Home Assistant** is enabled in AirDot setup.
-- Confirm AirDot is connected to the same network as Home Assistant.
-- Check that the network allows mDNS/ESPHome discovery.
-- Add the device manually in Home Assistant if discovery is blocked.
-
-**Wi-Fi setup fails**
-
-- Use a 2.4 GHz Wi-Fi network.
-- Re-enter the Wi-Fi password.
-- Move AirDot closer to the router during setup.
-- Avoid networks that require captive portals or web login pages.
-
-**The display is off**
-
-- Press the action button once to wake it.
-- Check whether night mode is active.
-- Check the Display Power switch in Home Assistant.
-- Check brightness and automatic brightness settings.
-- Confirm the device is powered.
-
-**Weather is missing**
-
-- Make sure Wi-Fi is configured.
-- Make sure weather is enabled in setup.
-- For automatic location, confirm the network has internet access.
-- For exact location, check that latitude and longitude are filled in correctly.
-
-**Flight Radar is missing**
-
-- Make sure Wi-Fi is configured.
-- Make sure Flight Radar is enabled in setup.
-- Check that a location is available through exact location or automatic location.
-- Confirm the selected radar range and traffic mode.
-
-**Measurements are missing in Home Assistant**
-
-- Wait until the 120-second sensor warm-up is complete.
-- Check that **Homey Pro & Home Assistant** is enabled.
-- Check the publication interval in setup.
-- Reboot AirDot if Home Assistant still does not update.
-
-**Temperature reads too high**
-
-- Let AirDot stabilize in its normal location.
-- Compare it with a trusted thermometer placed nearby.
-- Open setup and adjust the SEN66 temperature offset under Sensor calibration.
-- Enter the difference by which AirDot reads too high, then save.
-
-**CO2 readings look wrong after calibration**
-
-- Repeat calibration only in fresh outdoor air.
-- Let AirDot stabilize before calibrating.
-- Avoid calibrating in an occupied room or near traffic, cooking, or ventilation exhaust.
-
-## Privacy and External Connections
-
-AirDot works locally for indoor sensing and display use.
-
-Depending on your settings, AirDot may connect to:
-
-- Homey Pro over your local network.
-- Home Assistant over your local network.
-- Your MQTT broker over your local network.
-- Online time, weather, and aircraft data services when those features are enabled.
-
-## Let's Connect
-
-Discord:
-
-- Join the community and get support on our [Discord server](https://discord.gg/TB78Wprn66).
-
-GitHub Issues:
-
-- Found a bug or have a suggestion? Report it on the [GitHub issues page](https://github.com/sensy-one/AirDot/issues).
+[sensy-one.com](https://sensy-one.com) · [Licence](LICENSE.txt)
