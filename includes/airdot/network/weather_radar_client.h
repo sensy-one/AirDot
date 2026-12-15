@@ -46,7 +46,23 @@ inline bool same(const Request&a,const Request&b){return a.range==b.range&&coord
 inline bool obsolete(const Request&r){return generation().load(std::memory_order_acquire)!=r.generation;}
 inline bool fail(bool missing=false){unavailable()=unavailable()||missing;return false;}
 inline uint64_t unix_now(){const std::time_t now=std::time(nullptr);return now>=VALID_CLOCK?static_cast<uint64_t>(now):0;}
-inline void destroy(RadarData*data){if(data){radar_free(data->coverage);data->~RadarData();radar_free(data);}}
+inline void destroy(RadarData *data) {
+  if (!data) return;
+  for (auto &frame : data->frames) radar_free(frame.intensity);
+  data->~RadarData();
+  radar_free(data);
+}
+
+inline bool discard_stale_data() {
+  Lock lock;
+  if (!lock.held() || !current()) return false;
+  auto *data = current();
+  if (!is_stale(*data, reference_time(*data, unix_now(), esphome::millis()))) return false;
+  current() = nullptr;
+  destroy(data);
+  if (status().load() == Status::READY) status().store(Status::UNAVAILABLE);
+  return true;
+}
 class Buffer {
  public:explicit Buffer(size_t size):data_(static_cast<uint8_t*>(radar_allocate(size))){}
   ~Buffer(){radar_free(data_);}uint8_t*data()const{return data_;}
@@ -103,40 +119,85 @@ class Http {
   }
 };
 
-inline bool populate(Http&http,RadarData&data,const Metadata&meta,const Request&r){
-  data.frame_count=meta.frame_count;data.generated_time=meta.generated_time;data.observed_time=meta.observed_time;
-  data.center_latitude=r.lat;data.center_longitude=r.lon;data.range_km=r.range;
-  data.coverage=static_cast<uint8_t*>(radar_allocate(PIXEL_COUNT*(meta.frame_count+1)));
-  Buffer lookup_mem(PIXEL_COUNT*sizeof(uint32_t)),tile(TILE_SIZE*TILE_SIZE);
-  if(!data.coverage||!lookup_mem.data()||!tile.data())return fail();
-  auto*lookup=reinterpret_cast<uint32_t*>(lookup_mem.data());Sampling sampling(r.lat,r.lon,r.range);const uint8_t zoom=sampling.zoom();
-  for(int y=0;y<HEIGHT;++y){if(obsolete(r))return false;
-    for(int x=0;x<WIDTH;++x){const size_t index=size_t(y)*WIDTH+x;lookup[index]=sampling.source_index(x,y,zoom);
-      const int dx=x-WIDTH/2,dy=y-HEIGHT/2;const bool visible=dx*dx+dy*dy<=CLIP_RADIUS*CLIP_RADIUS;
-      if(visible&&lookup[index]==UINT32_MAX)return fail(true);data.coverage[index]=lookup[index]==UINT32_MAX?0:255;}
-    if(!(y&3))vTaskDelay(1);
+inline bool populate(Http &http, RadarData &data, const Metadata &meta, const Request &r) {
+  data.frame_count = meta.frame_count;
+  data.generated_time = meta.generated_time;
+  data.observed_time = meta.observed_time;
+  data.center_latitude = r.lat;
+  data.center_longitude = r.lon;
+  data.range_km = r.range;
+  Buffer lookup_mem(RADAR_LAYOUT.pixel_count * sizeof(uint32_t)), tile(TILE_SIZE * TILE_SIZE);
+  if (!lookup_mem.data() || !tile.data()) return fail();
+
+  for (unsigned i = 0; i < meta.frame_count; ++i) {
+    auto &frame = data.frames[i];
+    frame.valid_time = meta.frames[i].valid_time;
+    frame.forecast = meta.frames[i].forecast;
+    frame.intensity = static_cast<uint8_t *>(radar_allocate(RADAR_LAYOUT.pixel_count));
+    if (!frame.intensity) return fail();
+  }
+  auto *lookup = reinterpret_cast<uint32_t *>(lookup_mem.data());
+  Sampling sampling(r.lat, r.lon, r.range);
+  const uint8_t zoom = sampling.zoom();
+  for (int y = 0; y < HEIGHT; ++y) {
+    if (obsolete(r)) return false;
+    const auto &row = RADAR_LAYOUT.rows[y];
+    for (int x = row.begin; x < row.end; ++x) {
+      const uint32_t source = sampling.source_index(x, y, zoom);
+      if (source == UINT32_MAX) return fail(true);
+      lookup[row.index(x)] = source;
+    }
+    if (!(y & 3)) vTaskDelay(1);
   }
   percentage().store(5);
-  for(unsigned i=0;i<meta.frame_count;++i){auto&frame=data.frames[i];frame.valid_time=meta.frames[i].valid_time;frame.forecast=meta.frames[i].forecast;frame.intensity=data.coverage+PIXEL_COUNT*(i+1);
+  for (unsigned i = 0; i < meta.frame_count; ++i) {
+    auto &frame = data.frames[i];
     char url[256];const int length=std::snprintf(url,sizeof(url),"%s%s/512/%u/%.5f/%.5f/255/0_0.png",HOST,meta.frames[i].path,zoom,r.lat,r.lon);
     if(length<=0||static_cast<size_t>(length)>=sizeof(url))return fail();
     void*memory=radar_allocate(sizeof(PngDecoder));if(!memory)return fail();auto*decoder=new(memory)PngDecoder(tile.data());
     bool ok=http.get(url,512*1024,r,i,meta.frame_count,[&](const uint8_t*bytes,size_t count){return decoder->feed(bytes,count);});
     if(ok)ok=decoder->finish();decoder->~PngDecoder();radar_free(decoder);if(!ok)return fail();
-    for(int y=0;y<HEIGHT;++y){if(obsolete(r))return false;for(int x=0;x<WIDTH;++x){const size_t index=size_t(y)*WIDTH+x;frame.intensity[index]=lookup[index]==UINT32_MAX?0:tile.data()[lookup[index]];}if(!(y&7))vTaskDelay(1);}
+    for (size_t index = 0; index < RADAR_LAYOUT.pixel_count; ++index) {
+      if (!(index % 4096)) {
+        if (obsolete(r)) return false;
+        vTaskDelay(1);
+      }
+      frame.intensity[index] = tile.data()[lookup[index]];
+    }
   }
   if(is_stale(data,reference_time(data,unix_now(),esphome::millis())))return fail(true);
   return true;
 }
-inline bool fetch_requested(const Request&r,RadarData*&data){
-  Http http;Buffer bytes(32768);if(!bytes.data())return fail();size_t used=0;
-  if(!http.get(CATALOG,32768,r,0,0,[&](const uint8_t*input,size_t size){std::memcpy(bytes.data()+used,input,size);used+=size;return true;}))return false;
-  const uint32_t fetched_ms=esphome::millis();Metadata meta;MetadataParser parser;
-  if(!parser.parse(reinterpret_cast<const char*>(bytes.data()),used,static_cast<uint32_t>(unix_now()),meta))return fail();
-  const uint64_t now=unix_now()?unix_now():meta.generated_time;
-  if(meta.frame_count<2||meta.generated_time>now+300||meta.observed_time>now||now>uint64_t(meta.generated_time)+1200||now>uint64_t(meta.observed_time)+1800)return fail(true);
-  void*memory=radar_allocate(sizeof(RadarData));if(!memory)return fail();data=new(memory)RadarData{};data->fetched_ms=fetched_ms;
-  return populate(http,*data,meta,r);
+inline bool fetch_metadata(Http &http, const Request &r, Metadata &meta, uint32_t &fetched_ms) {
+  constexpr size_t limit = 32768;
+  Buffer bytes(limit);
+  if (!bytes.data()) return fail();
+  size_t used = 0;
+  if (!http.get(CATALOG, limit, r, 0, 0, [&](const uint8_t *input, size_t size) {
+    std::memcpy(bytes.data() + used, input, size);
+    used += size;
+    return true;
+  })) return false;
+  fetched_ms = esphome::millis();
+  MetadataParser parser;
+  const uint64_t clock = unix_now();
+  if (!parser.parse(reinterpret_cast<const char *>(bytes.data()), used, static_cast<uint32_t>(clock), meta))
+    return fail();
+  const uint64_t now = clock ? clock : meta.generated_time;
+  if (meta.frame_count < 2 || meta.generated_time > now + 300 || meta.observed_time > now ||
+      now > uint64_t(meta.generated_time) + 1200 || now > uint64_t(meta.observed_time) + 1800) return fail(true);
+  return true;
+}
+inline bool fetch_requested(const Request &r, RadarData *&data) {
+  Http http;
+  Metadata meta;
+  uint32_t fetched_ms;
+  if (!fetch_metadata(http, r, meta, fetched_ms)) return false;
+  void *memory = radar_allocate(sizeof(RadarData));
+  if (!memory) return fail();
+  data = new (memory) RadarData{};
+  data->fetched_ms = fetched_ms;
+  return populate(http, *data, meta, r);
 }
 inline void worker(void*){
   const Request request=in_flight();RadarData*data=nullptr;bool ok=fetch_requested(request,data);
@@ -145,7 +206,7 @@ inline void worker(void*){
   AirDot::time_weather::release_weather_http_request_slot_();
   task().store(ok?TaskState::SUCCESS:TaskState::FAILED,std::memory_order_release);vTaskDelete(nullptr);
 }
-}  // namespace detail
+}
 
 inline void pause_background_requests(bool pause){
   if(detail::paused().exchange(pause)!=pause&&pause&&detail::task().load()==detail::TaskState::RUNNING)
@@ -166,7 +227,7 @@ template<class Callback>bool with_data(float lat,float lon,uint8_t range,Callbac
 }
 inline bool consume_result(){
   const auto state=detail::task().load(std::memory_order_acquire);
-  if(state!=detail::TaskState::SUCCESS&&state!=detail::TaskState::FAILED)return false;
+  if(state!=detail::TaskState::SUCCESS&&state!=detail::TaskState::FAILED)return detail::discard_stale_data();
   if(state==detail::TaskState::SUCCESS){detail::Lock lock(20);if(!lock.held())return false;auto*data=detail::pending().exchange(nullptr,std::memory_order_acq_rel);
     if(data&&!detail::obsolete(detail::in_flight())&&matches(*data,detail::wanted().lat,detail::wanted().lon,detail::wanted().range)){auto*old=detail::current();detail::current()=data;detail::destroy(old);detail::failures()=0;detail::next_request()=esphome::millis()+detail::REFRESH_MS;detail::status().store(Status::READY);detail::percentage().store(100);}
     else detail::destroy(data);
@@ -187,5 +248,5 @@ inline bool request_radar(float lat,float lon,uint8_t range,bool allow_network=t
   if(xTaskCreate(detail::worker,"weather_radar",12288,nullptr,1,nullptr)!=pdPASS){AirDot::time_weather::release_weather_http_request_slot_();detail::task().store(detail::TaskState::FAILED);return false;}
   return true;
 }
-}  // namespace AirDot::weather_radar
+}
 #endif

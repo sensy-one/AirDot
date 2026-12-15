@@ -14,13 +14,35 @@ inline constexpr size_t PIXEL_COUNT = size_t(WIDTH) * HEIGHT;
 inline constexpr unsigned MAX_FRAMES = 6, TILE_SIZE = 512;
 inline constexpr double PI = 3.14159265358979323846, EARTH_KM = 6371.0, MERCATOR_LIMIT = 85.0511287798066;
 inline constexpr uint32_t VALID_CLOCK = 1609459200;
+
+  struct Row {
+    int begin, end;
+    size_t offset;
+    constexpr size_t index(int x) const { return offset + (x - begin); }
+  };
+  Row rows[HEIGHT]{};
+  size_t pixel_count{0};
+
+  constexpr RadarLayout() {
+    static_assert(CLIP_RADIUS < WIDTH / 2 && CLIP_RADIUS < HEIGHT / 2);
+    for (int y = 0; y < HEIGHT; ++y) {
+      const int dy = y - HEIGHT / 2;
+      if (dy * dy > CLIP_RADIUS * CLIP_RADIUS) continue;
+      int dx = CLIP_RADIUS;
+      while (dx * dx + dy * dy > CLIP_RADIUS * CLIP_RADIUS) --dx;
+      rows[y] = {WIDTH / 2 - dx, WIDTH / 2 + dx + 1, pixel_count};
+      pixel_count += 2 * dx + 1;
+    }
+  }
+};
+inline constexpr RadarLayout RADAR_LAYOUT{};
+
 enum class Status : uint8_t { EMPTY, LOADING, READY, FAILED, OFFLINE, UNAVAILABLE };
 struct Frame { uint32_t valid_time{0}; bool forecast{false}; uint8_t *intensity{nullptr}; };
 struct RadarData {
   float center_latitude{0}, center_longitude{0};
   uint8_t range_km{0}, frame_count{0};
   uint32_t generated_time{0}, observed_time{0}, fetched_ms{0};
-  uint8_t *coverage{nullptr};
   Frame frames[MAX_FRAMES]{};
 };
 inline bool valid_location(double lat, double lon, uint8_t range) {
@@ -47,9 +69,6 @@ inline bool is_stale(const RadarData &data, uint64_t now) {
   return now < VALID_CLOCK || !data.generated_time || !data.observed_time ||
       data.generated_time > now + 300 || data.observed_time > now ||
       now > uint64_t(data.generated_time) + 1200 || now > uint64_t(data.observed_time) + 1800 || !future_available(data,now);
-}
-inline bool center_covered(const RadarData &data) {
-  return data.coverage && data.coverage[(HEIGHT/2)*WIDTH + WIDTH/2] != 0;
 }
 inline double mercator_x(double lon) { return (lon + 180.0) / 360.0; }
 inline double mercator_y(double lat) {
@@ -190,4 +209,4 @@ class MetadataParser {
   }
 };
 
-}  // namespace AirDot::weather_radar
+}

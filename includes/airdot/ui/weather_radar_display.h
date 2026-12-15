@@ -26,7 +26,6 @@ struct WeatherScopeState {
 inline WeatherScopeState &weather_scope_state_() { static WeatherScopeState state; return state; }
 
 inline void configure_weather_radar_location(float latitude, float longitude, bool valid) {
-  // Resolve the same stored exact/IP/cached location and range as Flight Radar.
   AirDot::flight_radar::configure_radar_map_location(latitude, longitude, valid);
   const auto &location = AirDot::flight_radar::radar_scope_state_();
   auto &state = weather_scope_state_();
@@ -86,7 +85,6 @@ inline uint8_t weather_loading_percent_(const WeatherScopeState &state) {
   return static_cast<uint8_t>(std::min<uint32_t>(99, (map_percent + radar_percent) / 2));
 }
 
-// Preserve roads while compositing positive source echoes in grayscale.
 inline uint8_t composite_gray(uint8_t map_gray, uint8_t intensity, bool dark) {
   if (!intensity) return map_gray;
   const uint32_t shade = 24 + static_cast<uint32_t>(intensity) * 108 / 255;
@@ -122,10 +120,11 @@ inline bool weather_base_matches_(const AirDot::radar_map::RenderCache &base, co
 inline bool weather_frame_ready_(const WeatherScopeState &state) {
   const auto &base = AirDot::radar_map::render_cache();
   const auto &cache = weather_composite_cache_();
-  return weather_base_matches_(base, state) && cache.valid && cache.base_revision == base.revision &&
+  if (!cache.valid || cache.frame >= cache.source.frame_count) return false;
+  const uint64_t now = reference_time(cache.source, weather_wall_time_(), esphome::millis());
+  return weather_base_matches_(base, state) && cache.base_revision == base.revision &&
       cache.dark == base.dark && matches(cache.source, state.map_latitude, state.map_longitude, state.map_range_km) &&
-      cache.frame < cache.source.frame_count && frame_current(cache.source.frames[cache.frame],
-          reference_time(cache.source, weather_wall_time_(), esphome::millis()));
+      !is_stale(cache.source, now) && frame_current(cache.source.frames[cache.frame], now);
 }
 inline void publish_weather_frame_() {
   auto &cache = weather_composite_cache_();
@@ -144,7 +143,6 @@ inline void publish_weather_frame_() {
   if (weather_scope_state_().scope) lv_obj_invalidate(weather_scope_state_().scope);
 }
 
-// Main-loop preparation keeps the published image immutable between frames.
 inline void service_weather_render(bool active) {
   auto &state = weather_scope_state_();
   auto &job = weather_composite_job_();
@@ -203,7 +201,6 @@ inline void service_weather_render(bool active) {
         std::free(target.pixels); target.pixels = pixels; target.capacity = PIXEL_COUNT;
       }
       target.source = data;
-      target.source.coverage = nullptr;
       for (auto &frame : target.source.frames) frame.intensity = nullptr;
       target.base_revision = base.revision; target.frame = index; target.valid_time = data.frames[index].valid_time;
       target.dark = dark; target.valid = false; job.row = 0; job.running = true;
@@ -218,16 +215,17 @@ inline void service_weather_render(bool active) {
     const int fade_span = std::max(1, radius_squared - fade_start_squared);
     while (job.row < end_row) {
       const int y = job.row++;
+      const auto &row = RADAR_LAYOUT.rows[y];
       for (int x = 0; x < WIDTH; ++x) {
         const size_t offset = static_cast<size_t>(y) * WIDTH + x;
         const auto pixel = base.pixels[offset];
-        const int dx = x - WIDTH / 2, dy = y - HEIGHT / 2;
-        const int distance_squared = dx * dx + dy * dy;
-        const bool sampled = data.coverage && data.coverage[offset] != 0;
-        if (!rain[offset] || !sampled || distance_squared > radius_squared) target.pixels[offset] = pixel;
+        const uint8_t intensity = x >= row.begin && x < row.end ? rain[row.index(x)] : 0;
+        if (!intensity) target.pixels[offset] = pixel;
         else {
+          const int dx = x - WIDTH / 2, dy = y - HEIGHT / 2;
+          const int distance_squared = dx * dx + dy * dy;
           const uint8_t map_gray = pixel == 0xFFFF ? 255 : static_cast<uint8_t>(((pixel >> 11) & 31) << 3);
-          int gray = composite_gray(map_gray, rain[offset], dark);
+          int gray = composite_gray(map_gray, intensity, dark);
           if (distance_squared > fade_start_squared)
             gray = map_gray + (gray - map_gray) * (radius_squared - distance_squared) / fade_span;
           target.pixels[offset] = AirDot::radar_map::map_gray_rgb565(static_cast<uint8_t>(gray), x, y);
@@ -315,6 +313,8 @@ inline void draw_weather_radar_(lv_event_t *event) {
       if (gmtime_r(&local_epoch, &local)) std::strftime(time_text, sizeof(time_text), format, &local);
     }
     weather_label_(layer, area, time_text, state->detail_font, area.y1 + 425, foreground);
+  } else {
+    weather_label_(layer, area, "No data", state->detail_font, area.y1 + 425, foreground);
   }
 }
 inline void prepare_weather_scope_(lv_obj_t *scope, const lv_font_t *title, const lv_font_t *percent, const lv_font_t *detail) {
@@ -339,4 +339,4 @@ template<typename Scope> inline void refresh_weather_radar_scope(Scope *scope, c
   prepare_weather_scope_(AirDot::lv_obj(scope), title ? title->get_lv_font() : nullptr,
       percent ? percent->get_lv_font() : nullptr, detail ? detail->get_lv_font() : nullptr);
 }
-} // namespace AirDot::weather_radar
+}
