@@ -20,10 +20,13 @@ setup_page:
   no_networks: Nebyly nalezeny žádné Wi-Fi sítě
 
   integrations_title: Integrace
-  integrations_note: Připojte AirDot k Home Assistantu, Homey Pro nebo MQTT serveru.
+  integrations_note: Zvolte, jak mohou ostatní zařízení číst naměřené hodnoty z AirDotu.
 
   ha_discovery_title: Home Assistant & Homey Pro
   ha_discovery_description: Umožnit automatické nalezení AirDotu v Home Assistantu a Homey Pro.
+
+  local_api_title: Místní API
+  local_api_description: Čtěte naměřené hodnoty přes místní síť.
 
   mqtt_title: MQTT
   mqtt_description: Odesílat naměřená data na MQTT server.

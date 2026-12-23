@@ -15,6 +15,7 @@ inline constexpr unsigned MAX_FRAMES = 6, TILE_SIZE = 512;
 inline constexpr double PI = 3.14159265358979323846, EARTH_KM = 6371.0, MERCATOR_LIMIT = 85.0511287798066;
 inline constexpr uint32_t VALID_CLOCK = 1609459200;
 
+struct RadarLayout {
   struct Row {
     int begin, end;
     size_t offset;

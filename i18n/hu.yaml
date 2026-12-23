@@ -20,10 +20,13 @@ setup_page:
   no_networks: Nem található Wi-Fi hálózat
 
   integrations_title: Integrációk
-  integrations_note: Csatlakoztasd az AirDot-ot a Home Assistant-hoz, a Homey Pro-hoz vagy egy MQTT szerverhez.
+  integrations_note: Válaszd ki, hogyan olvashatják ki más eszközök az AirDot mért értékeit.
 
   ha_discovery_title: Home Assistant & Homey Pro
   ha_discovery_description: Az AirDot automatikus felismerésének engedélyezése a Home Assistant-ban és a Homey Pro-ban.
+
+  local_api_title: Helyi API
+  local_api_description: Olvasd ki a mért értékeket a helyi hálózatodon.
 
   mqtt_title: MQTT
   mqtt_description: Mérési adatok küldése egy MQTT szerverre.

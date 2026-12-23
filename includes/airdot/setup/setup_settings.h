@@ -10,6 +10,7 @@
 
 #include "esphome/components/wifi/wifi_component.h"
 #include "esphome/core/application.h"
+#include "esphome/core/helpers.h"
 #include "esphome/core/preferences.h"
 
 #include "classification.h"
@@ -69,6 +70,7 @@ static constexpr uint32_t CUSTOM_AIR_QUALITY_THRESHOLDS_PREF_KEY = 2918394856UL;
 static constexpr uint32_t ALERT_SNOOZE_DURATION_PREF_KEY = 2918394858UL;
 static constexpr uint32_t SEN66_HUMIDITY_OFFSET_CENTI_PERCENT_PREF_KEY = 2918394859UL;
 static constexpr uint32_t RADAR_LOCATION_DOT_PREF_KEY = 2918394860UL;
+static constexpr uint32_t LOCAL_API_PREF_KEY = 2918394861UL;
 static constexpr uint8_t ALERT_SNOOZE_DEFAULT_MINUTES = 15;
 static constexpr uint8_t ALERT_SNOOZE_MAX_MINUTES = 60;
 static constexpr uint8_t CUSTOM_AIR_QUALITY_THRESHOLDS_VERSION = 1;
@@ -959,6 +961,11 @@ inline CachedUint8Preference &home_assistant_discovery_pref_() {
   return cache;
 }
 
+inline CachedUint8Preference &local_api_pref_() {
+  static CachedUint8Preference cache{LOCAL_API_PREF_KEY, 0, 0, false, false, {}};
+  return cache;
+}
+
 inline CachedUint8Preference &unit_system_pref_() {
   static CachedUint8Preference cache{UNIT_SYSTEM_PREF_KEY, UNIT_SYSTEM_METRIC, UNIT_SYSTEM_METRIC, false, false, {}};
   return cache;
@@ -1546,6 +1553,18 @@ inline void clear_pending_wifi_setup(int &setup_pending_wifi_save, std::string &
 
 inline bool load_home_assistant_discovery_enabled() {
   return load_cached_uint8_preference_(home_assistant_discovery_pref_()) == 1;
+}
+
+inline esphome::Mutex local_api_preference_mutex;
+
+inline bool load_local_api_enabled() {
+  esphome::LockGuard guard(local_api_preference_mutex);
+  return load_cached_uint8_preference_(local_api_pref_()) == 1;
+}
+
+inline void save_local_api_enabled(bool enabled) {
+  esphome::LockGuard guard(local_api_preference_mutex);
+  save_cached_uint8_preference_(local_api_pref_(), enabled ? 1 : 0);
 }
 
 inline UnitSystem load_unit_system() {

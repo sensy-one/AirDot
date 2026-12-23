@@ -36,6 +36,8 @@ esphome:
     - includes/airdot/hardware/sen66_commands.h
     - includes/airdot/setup/setup_settings.h
     - includes/airdot/setup/setup_runtime.h
+    - includes/airdot/network/local_api_endpoint.h
+    - includes/airdot/network/local_api_server.h
     - includes/airdot/setup/setup_page_renderer.h
     - includes/airdot/setup/setup_portal.h
     - includes/airdot/ui/flight_radar_display.h

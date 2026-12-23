@@ -10,12 +10,15 @@
 #include "esphome/core/hal.h"
 
 #include "display_runtime.h"
+#include "local_api_server.h"
 #include "setup_settings.h"
 #include "setup_runtime.h"
 #include "setup_page_renderer.h"
 #include "time_weather_client.h"
 
 namespace AirDot::onboarding {
+
+inline std::string sensor_preview_path;
 
 class SetupHandler : public AsyncWebHandler {
  public:
@@ -36,6 +39,7 @@ class SetupHandler : public AsyncWebHandler {
     const auto url = request->url_to(url_buf);
     if (request->method() == HTTP_GET) {
       return url == "/" || url == "/settings" || url == "/i18n" || url == "/activity" ||
+             url == sensor_preview_path ||
              url == "/firmware-update-start" || url == "/firmware-update-cancel" || url == "/favicon.ico";
     }
 
@@ -94,6 +98,11 @@ class SetupHandler : public AsyncWebHandler {
       return;
     }
 
+    if (url == sensor_preview_path) {
+      AirDot::local_api::serve_sensors(*request);
+      return;
+    }
+
     if (url == "/i18n") {
       this->send_translation_(request);
       return;
@@ -110,7 +119,7 @@ class SetupHandler : public AsyncWebHandler {
     }
 
     this->prepare_setup_page_();
-    SetupPageRenderer::send_page(request, false);
+    SetupPageRenderer::send_page(request, false, sensor_preview_path);
   }
 
  protected:
@@ -205,6 +214,7 @@ class SetupHandler : public AsyncWebHandler {
       save_weather_enabled(weather_enabled);
     save_flight_radar_settings(flight_radar_enabled, flight_radar_range_km, flight_radar_military_only);
     save_home_assistant_discovery_enabled(ha_discovery_enabled);
+    save_local_api_enabled(wifi_enabled && request->hasArg("local_api_enabled"));
     save_unit_system(request->hasArg("units") && request->arg("units") == "imperial" ? UNIT_SYSTEM_IMPERIAL
                                                                                        : UNIT_SYSTEM_METRIC);
     if (request->hasArg("time_format")) {
@@ -756,6 +766,11 @@ inline void start_setup_web_server(int *started) {
   if (started == nullptr || *started == 1 || esphome::web_server_base::global_web_server_base == nullptr)
     return;
 
+  uint8_t session[16]{};
+  esphome::random_bytes(session, sizeof(session));
+  char token[sizeof(session) * 2 + 1];
+  esphome::format_hex_to(token, session, sizeof(session));
+  sensor_preview_path = std::string("/preview/") + token;
   esphome::web_server_base::global_web_server_base->init();
   *started = 1;
 }

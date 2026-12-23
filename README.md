@@ -74,6 +74,33 @@ You can now use them in Flows and Insights. Flows can also show messages and cam
 ### Optional steps
 
 <details>
+<summary>Optional: Read sensor values with the local API</summary>
+
+In AirDot setup, turn on **Local API** under **Integrations** and select **Save**.
+
+Open the link shown below the switch or send an HTTP GET request to `http://192.168.1.42:8080/api/v1/sensors`. Replace `192.168.1.42` with your AirDot’s IP address.
+
+```json
+{
+  "sensors": {
+    "co2_ppm": 746,
+    "temperature_c": 19.81,
+    "humidity_pct": 49.43,
+    "pressure_hpa": 1033.611,
+    "illuminance_lx": 0,
+    "pm1_ug_m3": 1.2,
+    "pm2_5_ug_m3": 1.4,
+    "pm4_ug_m3": 1.5,
+    "pm10_ug_m3": 1.6,
+    "voc_index": 90,
+    "nox_index": 1
+  }
+}
+```
+
+</details>
+
+<details>
 <summary>Optional: Connect to MQTT</summary>
 
 Only if you use your own MQTT broker.

@@ -135,6 +135,7 @@ script:
       - lambda: |-
           AirDot::onboarding::pause_mqtt_for_network_change(id(mqtt_client));
           AirDot::onboarding::pause_home_assistant_api_for_network_change(id(home_assistant_api));
+          AirDot::local_api::set_server_enabled(false);
           id(setup_ap_active) = 1;
           id(display_panel).set_low_bandwidth_mode(true);
           AirDot::onboarding::refresh_setup_network_scan_cache();

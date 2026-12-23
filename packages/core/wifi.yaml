@@ -46,6 +46,7 @@ wifi:
     then:
       - lambda: |-
           AirDot::onboarding::note_wifi_disconnected();
+          AirDot::local_api::set_server_enabled(false);
           AirDot::onboarding::pause_mqtt_for_network_change(id(mqtt_client));
   ap:
     ap_timeout: 0s

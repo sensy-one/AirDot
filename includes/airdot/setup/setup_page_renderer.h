@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "esphome/components/web_server_base/web_server_base.h"
+#include "local_api_endpoint.h"
 
 #ifndef AIRDOT_FIRMWARE_VERSION
 #define AIRDOT_FIRMWARE_VERSION "unknown"
@@ -95,7 +96,7 @@ class ChunkedResponse {
 
 class SetupPageRenderer {
  public:
-  static void send_page(AsyncWebServerRequest *request, bool saved) {
+  static void send_page(AsyncWebServerRequest *request, bool saved, const std::string &preview_path) {
     const bool stored_ha_discovery_enabled = load_home_assistant_discovery_enabled();
     const UnitSystem unit_system = load_unit_system();
     const bool imperial_units = unit_system == UNIT_SYSTEM_IMPERIAL;
@@ -179,6 +180,8 @@ class SetupPageRenderer {
     const bool local_time_enabled = time_server_enabled || manual_time_mode;
     const bool ha_discovery_enabled = wifi_configured && stored_ha_discovery_enabled;
     const bool mqtt_enabled = wifi_configured && stored_mqtt_enabled;
+    const bool local_api_enabled = wifi_configured && load_local_api_enabled();
+    const std::string station_url = wifi_connected() ? local_setup_url() : std::string();
     const bool night_screen_off_enabled = local_time_enabled && stored_night_screen_off_enabled;
     const bool night_screen_dim_enabled = night_screen_mode == NIGHT_SCREEN_MODE_DIM;
     ChunkedResponse html(request, "text/html; charset=utf-8");
@@ -727,6 +730,16 @@ class SetupPageRenderer {
       margin-top: 18px;
     }
     .toggle-copy { min-width: 0; }
+    #local_api_address:not([hidden]) {
+      display: block;
+      margin-top: 8px;
+      overflow-wrap: anywhere;
+      font-size: clamp(12px, 3.75vw, 13px);
+      line-height: 1.4;
+      color: var(--muted);
+      text-underline-offset: 3px;
+    }
+    #local_api_address:hover, #local_api_address:focus-visible { color: var(--text); }
     .toggle-title {
       margin: 0;
       color: rgba(245, 247, 251, 0.94);
@@ -1178,6 +1191,45 @@ class SetupPageRenderer {
                   <span class="slider" aria-hidden="true"></span>
                 </label>
               </div>
+
+              <div id="local_api_row" class="toggle-row">
+                <div class="toggle-copy">
+                  <p class="toggle-title" data-i18n="local_api_title">)html";
+    html += html_escape_(text.local_api_title);
+    html += R"html(</p>
+                  <p class="toggle-description" id="local_api_description" data-i18n="local_api_description">)html";
+    html += html_escape_(text.local_api_description);
+    html += R"html(</p>
+                </div>
+                <label class="switch" data-i18n-aria-label="local_api_title" aria-label=")html";
+    html += html_escape_(text.local_api_title);
+    html += R"html(">
+                  <input id="local_api_enabled" type="checkbox" name="local_api_enabled" value="1" aria-controls="local_api_address" aria-describedby="local_api_description")html";
+    if (local_api_enabled)
+      html += " checked";
+    if (!wifi_configured)
+      html += " disabled";
+    html += R"html(>
+                  <span class="slider" aria-hidden="true"></span>
+                </label>
+              </div>
+)html";
+    if (!station_url.empty()) {
+      html += R"html(              <a id="local_api_address" target="_blank" rel="noopener noreferrer")html";
+      const auto api_url = html_escape_(station_url + ":" + std::to_string(AirDot::local_api::PORT) +
+                                        AirDot::local_api::SENSORS_PATH);
+      if (!local_api_enabled) {
+        html += R"html( hidden data-preview=")html";
+        html += preview_path;
+        html += R"html(")html";
+      }
+      html += R"html( href=")html";
+      html += api_url;
+      html += R"html(">)html";
+      html += api_url;
+      html += "</a>";
+    }
+    html += R"html(
 
               <div id="mqtt_row" class="toggle-row">
                 <div class="toggle-copy">
@@ -2501,6 +2553,9 @@ class SetupPageRenderer {
             const updateIntervalValue = document.getElementById("update_interval_value");
             const haDiscoveryInput = document.getElementById("ha_discovery");
             const haRow = document.getElementById("ha_row");
+            const localApiRow = document.getElementById("local_api_row");
+            const localApiInput = document.getElementById("local_api_enabled");
+            const localApiAddress = document.getElementById("local_api_address");
             const mqttRow = document.getElementById("mqtt_row");
             const mqttEnabledInput = document.getElementById("mqtt_enabled");
             const mqttFields = document.getElementById("mqtt_fields");
@@ -2826,6 +2881,7 @@ class SetupPageRenderer {
               updateFlightRadarControls();
               setDisabledClass(integrationsSection, !online);
               setDisabledClass(haRow, !online);
+              setDisabledClass(localApiRow, !online);
               setDisabledClass(mqttRow, !online);
               if (nightScreenOffRow) nightScreenOffRow.hidden = !timeAvailable;
               setDisabledClass(nightScreenOffRow, !timeAvailable);
@@ -2852,6 +2908,9 @@ class SetupPageRenderer {
               });
               if (!online && haDiscoveryInput) haDiscoveryInput.checked = false;
               if (haDiscoveryInput) haDiscoveryInput.disabled = !online;
+              if (!online && localApiInput) localApiInput.checked = false;
+              if (localApiInput) localApiInput.disabled = !online;
+              if (localApiAddress) localApiAddress.hidden = !(online && localApiInput && localApiInput.checked);
               if (mqttEnabledInput) mqttEnabledInput.disabled = !online;
               if (!timeAvailable && nightScreenOffInput) nightScreenOffInput.checked = false;
               if (nightScreenOffInput) nightScreenOffInput.disabled = !timeAvailable;
@@ -3398,6 +3457,13 @@ class SetupPageRenderer {
               }
               updateDependentControls();
             }));
+            if (localApiInput) localApiInput.addEventListener("change", updateDependentControls);
+            if (localApiAddress && localApiAddress.dataset.preview) {
+              localApiAddress.addEventListener("click", (event) => {
+                event.preventDefault();
+                window.open(localApiAddress.dataset.preview, "_blank", "noopener,noreferrer");
+              });
+            }
             if (haDiscoveryInput) {
               haDiscoveryInput.addEventListener("change", updateDependentControls);
             }

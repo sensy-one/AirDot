@@ -1,0 +1,32 @@
+esphome:
+  includes:
+    - includes/airdot/network/local_sensor_api.h
+  on_boot:
+    - priority: -101
+      then:
+        - lambda: |-
+            using namespace AirDot::local_api;
+            const uint32_t deadline = id(air_quality_warmup_until_ms);
+            const int32_t remaining_ms = static_cast<int32_t>(deadline - millis());
+            const uint64_t ready_at_ms = esphome::millis_64() +
+                (deadline != 0 && remaining_ms > 0 ? remaining_ms : 0);
+            watch(*id(co2), measurements.co2, ready_at_ms);
+            watch(*id(air_temperature), measurements.temperature, ready_at_ms);
+            watch(*id(air_humidity), measurements.humidity, ready_at_ms);
+            watch(*id(pm1), measurements.pm1, ready_at_ms);
+            watch(*id(pm25), measurements.pm25, ready_at_ms);
+            watch(*id(pm4), measurements.pm4, ready_at_ms);
+            watch(*id(pm10), measurements.pm10, ready_at_ms);
+            watch(*id(voc), measurements.voc, ready_at_ms);
+            watch(*id(nox), measurements.nox, ready_at_ms);
+            watch(*id(pressure), measurements.pressure);
+            watch(*id(ambient_light_sensor), measurements.illuminance);
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          const bool lan_setup = id(setup_portal_active) && id(setup_portal_lan_active);
+          const bool online = AirDot::onboarding::wifi_connected() && !id(setup_ap_active) &&
+              (!id(onboarding_ui_active) || lan_setup) && id(setup_firmware_update_active) <= 0;
+          AirDot::local_api::set_server_enabled(online && AirDot::onboarding::load_local_api_enabled());

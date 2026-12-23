@@ -20,10 +20,13 @@ setup_page:
   no_networks: Geen wifi-netwerken gevonden
 
   integrations_title: Koppelingen
-  integrations_note: Koppel AirDot aan Home Assistant, Homey Pro of een MQTT-server.
+  integrations_note: Kies hoe andere apparaten de meetwaarden van AirDot kunnen uitlezen.
 
   ha_discovery_title: Home Assistant & Homey Pro
   ha_discovery_description: Maak AirDot automatisch vindbaar in Home Assistant en Homey Pro.
+
+  local_api_title: Lokale API
+  local_api_description: Lees meetwaarden uit via je lokale netwerk.
 
   mqtt_title: MQTT
   mqtt_description: Verstuur meetgegevens naar een MQTT-server.

@@ -1232,6 +1232,8 @@ struct SetupPageText {
   const char *manual_time_label;
   const char *ha_discovery_title;
   const char *ha_discovery_description;
+  const char *local_api_title;
+  const char *local_api_description;
   const char *mqtt_title;
   const char *mqtt_description;
   const char *mqtt_broker_label;
@@ -1475,6 +1477,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Date and time",
         "Home Assistant & Homey Pro",
         "Make AirDot automatically discoverable in Home Assistant and Homey Pro.",
+        "Local API",
+        "Read sensor values over your local network.",
         "MQTT",
         "Send measurement data to an MQTT server.",
         "Server",
@@ -1509,7 +1513,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Wake screen",
         "Turn on the display for Home Assistant alerts and critical air-quality readings.",
         "Integrations",
-        "Connect AirDot to Home Assistant, Homey Pro or an MQTT server.",
+        "Choose how other devices can read AirDot measurements.",
         "Sound alerts",
         "Play a warning tone when a measurement reaches a critical level.",
         "Location",
@@ -1616,6 +1620,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Datum und Uhrzeit",
         "Home Assistant & Homey Pro",
         "Mache AirDot automatisch in Home Assistant und Homey Pro auffindbar.",
+        "Lokale API",
+        "Lies Messwerte über dein lokales Netzwerk aus.",
         "MQTT",
         "Sende Messdaten an einen MQTT-Server.",
         "Server",
@@ -1650,7 +1656,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Display aufwecken",
         "Schaltet das Display bei Home-Assistant-Meldungen und kritischer Luftqualität ein.",
         "Integrationen",
-        "Verbinde AirDot mit Home Assistant, Homey Pro oder einem MQTT-Server.",
+        "Wähle, wie andere Geräte die Messwerte von AirDot abrufen können.",
         "Tonwarnungen",
         "Spiele einen Warnton ab, wenn eine Messung einen kritischen Wert erreicht.",
         "Standort",
@@ -1757,6 +1763,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Datum en tijd",
         "Home Assistant & Homey Pro",
         "Maak AirDot automatisch vindbaar in Home Assistant en Homey Pro.",
+        "Lokale API",
+        "Lees meetwaarden uit via je lokale netwerk.",
         "MQTT",
         "Verstuur meetgegevens naar een MQTT-server.",
         "Server",
@@ -1791,7 +1799,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Scherm wakker maken",
         "Zet het scherm aan bij meldingen van Home Assistant en kritieke luchtkwaliteit.",
         "Koppelingen",
-        "Koppel AirDot aan Home Assistant, Homey Pro of een MQTT-server.",
+        "Kies hoe andere apparaten de meetwaarden van AirDot kunnen uitlezen.",
         "Geluidswaarschuwingen",
         "Speel een waarschuwingstoon af wanneer een meting een kritiek niveau bereikt.",
         "Locatie",
@@ -1898,6 +1906,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Date et heure",
         "Home Assistant & Homey Pro",
         "Rendez AirDot automatiquement détectable dans Home Assistant et Homey Pro.",
+        "API locale",
+        "Consultez les mesures sur votre réseau local.",
         "MQTT",
         "Envoyez les données de mesure à un serveur MQTT.",
         "Serveur",
@@ -1932,7 +1942,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Réveiller l’écran",
         "Allume l’écran pour les alertes Home Assistant et une qualité de l’air critique.",
         "Intégrations",
-        "Connectez AirDot à Home Assistant, à Homey Pro ou à un serveur MQTT.",
+        "Choisissez comment les autres appareils peuvent lire les mesures de votre AirDot.",
         "Alertes sonores",
         "Émettez un signal d’alerte lorsqu’une mesure atteint un niveau critique.",
         "Localisation",
@@ -2039,6 +2049,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Dátum és idő",
         "Home Assistant & Homey Pro",
         "Az AirDot automatikus felismerésének engedélyezése a Home Assistant-ban és a Homey Pro-ban.",
+        "Helyi API",
+        "Olvasd ki a mért értékeket a helyi hálózatodon.",
         "MQTT",
         "Mérési adatok küldése egy MQTT szerverre.",
         "Szerver",
@@ -2073,7 +2085,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Képernyő ébresztése",
         "Kapcsolja be a kijelzőt Home Assistant-riasztás vagy kritikus levegőminőség esetén.",
         "Integrációk",
-        "Csatlakoztasd az AirDot-ot a Home Assistant-hoz, a Homey Pro-hoz vagy egy MQTT szerverhez.",
+        "Válaszd ki, hogyan olvashatják ki más eszközök az AirDot mért értékeit.",
         "Hangjelzések",
         "Figyelmeztető hangjelzés lejátszása, ha egy mért érték kritikus szintet ér el.",
         "Helyszín",
@@ -2180,6 +2192,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Datum a čas",
         "Home Assistant & Homey Pro",
         "Umožnit automatické nalezení AirDotu v Home Assistantu a Homey Pro.",
+        "Místní API",
+        "Čtěte naměřené hodnoty přes místní síť.",
         "MQTT",
         "Odesílat naměřená data na MQTT server.",
         "Server",
@@ -2214,7 +2228,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Probuzení displeje",
         "Zapne displej při upozornění z Home Assistantu a kritické kvalitě vzduchu.",
         "Integrace",
-        "Připojte AirDot k Home Assistantu, Homey Pro nebo MQTT serveru.",
+        "Zvolte, jak mohou ostatní zařízení číst naměřené hodnoty z AirDotu.",
         "Zvuková upozornění",
         "Přehraje výstražný tón, když některá hodnota dosáhne kritické úrovně.",
         "Poloha",
@@ -2321,6 +2335,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Data e ora",
         "Home Assistant & Homey Pro",
         "Rendi AirDot rilevabile automaticamente in Home Assistant e Homey Pro.",
+        "API locale",
+        "Leggi i valori dei sensori sulla tua rete locale.",
         "MQTT",
         "Invia i dati di misurazione a un server MQTT.",
         "Server",
@@ -2355,7 +2371,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Riattiva schermo",
         "Accendi il display per gli avvisi di Home Assistant e una qualità dell’aria critica.",
         "Integrazioni",
-        "Collega AirDot a Home Assistant, a Homey Pro o a un server MQTT.",
+        "Scegli come gli altri dispositivi possono leggere le misure di AirDot.",
         "Avvisi sonori",
         "Riproduci un segnale acustico quando una misurazione raggiunge un livello critico.",
         "Posizione",
@@ -2462,6 +2478,8 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Data și ora",
         "Home Assistant & Homey Pro",
         "Fă AirDot detectabil automat în Home Assistant și Homey Pro.",
+        "API local",
+        "Citește valorile senzorilor prin rețeaua locală.",
         "MQTT",
         "Trimite datele măsurate către un server MQTT.",
         "Server",
@@ -2496,7 +2514,7 @@ inline SetupPageText setup_page_text(AirDot::UiLanguage language) {
         "Trezire ecran",
         "Pornește afișajul pentru alertele Home Assistant și valorile critice ale aerului.",
         "Integrări",
-        "Conectează AirDot la Home Assistant, la Homey Pro sau la un server MQTT.",
+        "Alege cum pot citi alte dispozitive valorile măsurate de AirDot.",
         "Alerte sonore",
         "Redă un ton de avertizare când o măsurătoare atinge un nivel critic.",
         "Locație",
@@ -2647,6 +2665,8 @@ inline void append_setup_page_translation_json(std::string &html, AirDot::UiLang
   append_json_field_(html, "manual_time_label", text.manual_time_label, first);
   append_json_field_(html, "ha_discovery_title", text.ha_discovery_title, first);
   append_json_field_(html, "ha_discovery_description", text.ha_discovery_description, first);
+  append_json_field_(html, "local_api_title", text.local_api_title, first);
+  append_json_field_(html, "local_api_description", text.local_api_description, first);
   append_json_field_(html, "mqtt_title", text.mqtt_title, first);
   append_json_field_(html, "mqtt_description", text.mqtt_description, first);
   append_json_field_(html, "mqtt_broker_label", text.mqtt_broker_label, first);

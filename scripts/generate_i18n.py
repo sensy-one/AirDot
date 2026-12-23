@@ -122,6 +122,8 @@ SETUP_PAGE_KEYS = (
     "manual_time_label",
     "ha_discovery_title",
     "ha_discovery_description",
+    "local_api_title",
+    "local_api_description",
     "mqtt_title",
     "mqtt_description",
     "mqtt_broker_label",
